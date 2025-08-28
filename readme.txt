@@ -1,11 +1,11 @@
 === Autuskey Bulk Upload ===
 Contributors: wpautuskey
 Donate link: https://autuskey.com/
-Tags: WooCommerce, bulk upload, product uploader, bulk product upload WooCommerce, easy-to-use, product management, upload multiple products
+Tags: WooCommerce, bulk upload, product uploader, bulk product upload WooCommerce, upload multiple products
 Requires at least: 6.5
 Tested up to: 6.8
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -89,10 +89,23 @@ Troubleshooting import errors is a common issue. Reasons can include incorrect C
 * Upload multiple WooCommerce simple products from one page.
 * Clean and user-friendly interface.
 
+= 1.0.1 =
+* Admin UI refreshed: updated layout and styles for the Bulk Product Uploader to improve clarity and match modern admin form patterns.
+* All plugin styles and scripts scoped to the `.abu-admin` container to avoid affecting other admin pages. See `css/bulk-upload.css` and `js/bulk-upload.js`.
+* Improved form controls: taller inputs, refined padding, placeholders and focus states for better usability.
+* SKU and Stock fields are placed side-by-side beneath the product name to reduce vertical spacing.
+* Images dropzone styling and thumbnail presentation improved for a cleaner upload experience.
+* Accessibility fixes: labels now have matching `for` attributes and input `id`s are regenerated when cloning product blocks.
+* Subcategory loading now uses WordPress AJAX (`admin-ajax.php`) with nonce checks to reliably populate dependent category selects.
+* Minor bug fixes and layout resilience updates so sections collapse gracefully when optional fields are disabled.
+
 == Upgrade Notice ==
 
 = 1.0.0 =
 No upgrade instructions for this version.
+
+= 1.0.1 =
+UI refresh and usability fixes: refreshed admin layout and form styles; scoped CSS/JS to `.abu-admin`; fixed subcategory AJAX loading and label/id handling on cloned product blocks. No database changes. After updating, clear browser and plugin/object caches.
 
 == Support ==
 
@@ -100,4 +113,4 @@ For support, updates, or feature requests, please visit [Autuskey Support](https
 
 == Contact ==
 
-Give us a call here or reach out to our expert team via this email. (projects@autuskey.com)
+[Give us a call here or reach out to our expert team via this email.](projects@autuskey.com)

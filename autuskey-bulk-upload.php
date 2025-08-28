@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Autuskey Bulk Upload – WooCommerce Product Import & Bulk Upload Tool
  * Description: Upload multiple products from a single page in WooCommerce. The fastest, easiest way to bulk import simple products and manage your store efficiently — no CSV required!
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Autuskey
  * Author URI: http://autuskey.com
  * Text Domain: autuskey-bulk-upload
@@ -17,7 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 
-define( 'ATBU_VERSION', '1.0.0' );
+define( 'ATBU_VERSION', '1.0.1' );
 
 /**
  * Register admin menu pages.
@@ -90,7 +90,52 @@ if ( ! function_exists( 'atbu_enqueue_admin_styles_scripts' ) ) {
         wp_localize_script( 'bulk_upload_js', 'bulk_uploader_url', array(
             'url'   => plugins_url( '', __FILE__ ),
             'nonce' => wp_create_nonce( 'bulk_uploader_nonce_action' ), // Add nonce
+            'ajax_url' => admin_url( 'admin-ajax.php' ),
+            'loading_text' => __( 'Loading...', 'autuskey-bulk-upload' ),
+            'error_text' => __( 'Unable to load', 'autuskey-bulk-upload' ),
         ) );
+    }
+}
+
+/**
+ * AJAX handler to return subcategories for a parent category.
+ */
+add_action( 'wp_ajax_ab_get_subcategories', 'ab_get_subcategories' );
+if ( ! function_exists( 'ab_get_subcategories' ) ) {
+    function ab_get_subcategories() {
+        // Verify nonce
+        check_ajax_referer( 'bulk_uploader_nonce_action', 'nonce' );
+
+        $parent_cat = isset( $_POST['parent_cat'] ) ? sanitize_text_field( wp_unslash( $_POST['parent_cat'] ) ) : '';
+
+        if ( empty( $parent_cat ) ) {
+            wp_send_json_error( __( 'No category specified', 'autuskey-bulk-upload' ) );
+        }
+
+        $term = get_term_by( 'slug', $parent_cat, 'product_cat' );
+        if ( ! $term || is_wp_error( $term ) ) {
+            wp_send_json_error( __( 'Invalid category', 'autuskey-bulk-upload' ) );
+        }
+
+        $product_cat_id = $term->term_id;
+
+        $args = array(
+            'hierarchical' => true,
+            'hide_empty'   => false,
+            'parent'       => $product_cat_id,
+            'taxonomy'     => 'product_cat',
+        );
+
+        $subcats = get_categories( $args );
+
+        $options = '<option value="">' . esc_html__( 'Select Sub Category', 'autuskey-bulk-upload' ) . '</option>';
+        if ( ! empty( $subcats ) && ! is_wp_error( $subcats ) ) {
+            foreach ( $subcats as $sc ) {
+                $options .= '<option value="' . esc_attr( $sc->slug ) . '">' . esc_html( $sc->name ) . '</option>';
+            }
+        }
+
+        wp_send_json_success( $options );
     }
 }
 
