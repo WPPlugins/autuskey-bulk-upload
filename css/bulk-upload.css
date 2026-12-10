@@ -1,10 +1,10 @@
-/* Scope all styles to the plugin admin container to avoid affecting other admin pages */
+
 .abu-admin {
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 	color: #222;
 }
 
-.abu-header {
+.abu-admin .abu-header {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -15,26 +15,26 @@
 	margin-bottom: 16px;
 }
 
-.abu-header h1 {
+.abu-admin .abu-header h1 {
 	margin: 0;
 	font-size: 20px;
 	align-items: center;
     display: inline-flex;
 }
 
-.abu-prod-title.item-flex {
+.abu-admin .abu-prod-title.item-flex {
     display: flex;
     flex-direction: row;
     gap: 15px;
     align-items: center;
 }
 
-.abu-prod-title-text {
+.abu-admin .abu-prod-title-text {
     display: flex;
     flex-direction: column;
 }
 
-span.prd-count {
+.abu-admin span.prd-count {
     padding: 9px 15px;
     color: #fff;
     border-radius: 10px;
@@ -43,24 +43,24 @@ span.prd-count {
     background-image: linear-gradient(to right, #3b82f6, #9333ea);
 }
 
-.abu-header-actions {
+.abu-admin .abu-header-actions {
 	display: flex;
 	gap: 10px;
 	align-items: center;
 }
 
-.abu-alert { padding: 10px 12px; border-radius: 4px; margin: 12px 0; }
-.abu-alert-success { background: #e8f6ea; color: #1f6f2b; border: 1px solid #d7eed6; }
+.abu-admin .abu-alert { padding: 10px 12px; border-radius: 4px; margin: 12px 0; }
+.abu-admin .abu-alert-success { background: #e8f6ea; color: #1f6f2b; border: 1px solid #d7eed6; }
 
-.abu-content {
+.abu-admin .abu-content {
 	display: block;
 }
 
-.abu-form {
+.abu-admin .abu-form {
 	width: 100%;
 }
 
-.abu-prod-list {
+.abu-admin .abu-prod-list {
 	list-style: none;
 	padding: 0;
 	margin: 0;
@@ -68,14 +68,14 @@ span.prd-count {
 	gap: 18px;
 }
 
-.abu-prod-card {
+.abu-admin .abu-prod-card {
 	background: #fff;
 	border: 1px solid #e6e9ee;
 	border-radius: 8px;
 	padding: 12px;
 }
 
-.abu-prod-card-head {
+.abu-admin .abu-prod-card-head {
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
@@ -83,41 +83,41 @@ span.prd-count {
 	border-bottom: 1px solid #f1f3f6;
 }
 
-.abu-prod-title {
+.abu-admin .abu-prod-title {
 	display: flex;
 	flex-direction: column;
 }
 
-.abu-prod-title strong {
+.abu-admin .abu-prod-title strong {
   font-size: 1rem;
   margin-bottom: 8px;
   font-weight: 700;
 }
 
-.abu-prod-meta {
+.abu-admin .abu-prod-meta {
 	font-size: 14px;
 	color: #6b7280;
 }
 
-.abu-prod-controls {
+.abu-admin .abu-prod-controls {
 	display: flex;
 	align-items: center;
 	gap: 8px;
 }
 
-.abu-prod-controls .dashicons {
+.abu-admin .abu-prod-controls .dashicons {
 	cursor: pointer;
 	background: #f3f4f6;
 	padding: 8px;
 	border-radius: 4px;
 }
 
-.abu-prod-card-body {
+.abu-admin .abu-prod-card-body {
 	display: block;
 	padding-top: 12px;
 }
 
-.abu-section {
+.abu-admin .abu-section {
 	margin-bottom: 10px;
 	padding: 10px 12px;
   padding-bottom: 0;
@@ -126,7 +126,7 @@ span.prd-count {
 	border: none;
 }
 
-.abu-section-title {
+.abu-admin .abu-section-title {
 	display: flex;
 	align-items: center;
 	gap: 10px;
@@ -137,13 +137,13 @@ span.prd-count {
 	color: #0f172a;
 }
 
-.abu-section-title.small {
+.abu-admin .abu-section-title.small {
 	font-size: 13px;
 	margin-bottom: 8px;
 }
 
-/* Section heading icons */
-span.sv-box {
+
+.abu-admin span.sv-box {
     background-image: linear-gradient(to right, #2563eb, #9333ea);
     display: inline-flex;
     padding: 8px;
@@ -151,60 +151,60 @@ span.sv-box {
     margin-right: 10px;
 }
 
-span.sv-box svg {
+.abu-admin span.sv-box svg {
     stroke: #fff;
 }
 
-.info-icon svg {
+.abu-admin .info-icon svg {
     stroke: #2563eb;
 }
-.pricing-icon svg {
+.abu-admin .pricing-icon svg {
     stroke: #16a34a;
 }
-.category-icon svg {
+.abu-admin .category-icon svg {
     stroke: #9333ea;
 }
-.shipping-icon svg {
+.abu-admin .shipping-icon svg {
     stroke: #ea580c;
 }
-.images-icon svg {
+.abu-admin .images-icon svg {
     stroke: #db2777;
 }
 
-.abu-grid.two-cols {
+.abu-admin .abu-grid.two-cols {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 	gap: 10px;
 	align-items: start;
 }
 
-.abu-grid.three-cols {
+.abu-admin .abu-grid.three-cols {
 	display: grid;
 	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 	gap: 10px;
 	align-items: start;
 }
 
-.two-cols-row {
+.abu-admin .two-cols-row {
 	display: flex;
 	gap: 14px;
 }
 
-.abu-col-left {
+.abu-admin .abu-col-left {
 	flex: 1 1 60%;
 	min-width: 200px;
 }
 
-.abu-col-right {
+.abu-admin .abu-col-right {
 	flex: 1 1 40%;
 	min-width: 200px;
 }
 
-.form-group {
+.abu-admin .form-group {
 	margin-bottom: 8px;
 }
 
-.form-group label {
+.abu-admin .form-group label {
 	display: block;
 	font-weight: 600;
 	margin-bottom: 6px;
@@ -227,16 +227,16 @@ span.sv-box svg {
 	height: auto;
 }
 
-.form-row {
+.abu-admin .form-row {
 	display: flex;
 	gap: 10px;
 }
 
-.form-row .small {
+.abu-admin .form-row .small {
 	flex: 1;
 }
 
-.abu-img-wrapper p {
+.abu-admin .abu-img-wrapper p {
 	display: inline-block;
 	position: relative;
 	border: 1px solid #f1f5f9;
@@ -246,7 +246,7 @@ span.sv-box svg {
 	background: #fff;
 }
 
-.abu-img-wrapper p img {
+.abu-admin .abu-img-wrapper p img {
 	width: 80px;
 	height: 80px;
 	object-fit: cover;
@@ -254,8 +254,8 @@ span.sv-box svg {
 	border-radius: 4px;
 }
 
-/* Dropzone */
-.abu-img-dropzone {
+
+.abu-admin .abu-img-dropzone {
 	border: 1px dashed #e6eef8;
 	border-radius: 8px;
 	padding: 10px;
@@ -265,7 +265,7 @@ span.sv-box svg {
 	align-items: center;
 }
 
-.abu-img-dropzone-body {
+.abu-admin .abu-img-dropzone-body {
 	display: flex;
 	align-items: center;
 	justify-content: flex-start;
@@ -273,25 +273,25 @@ span.sv-box svg {
 	width: 100%;
 }
 
-.abu-img-dropzone-body>* {
+.abu-admin .abu-img-dropzone-body>* {
 	flex: 0 0 auto;
 }
 
-/* When shipping column is absent, allow the dropzone content to center */
-.two-cols-row:has(.abu-col-right:only-child) .abu-img-dropzone-body {
+
+.abu-admin .two-cols-row:has(.abu-col-right:only-child) .abu-img-dropzone-body {
 	justify-content: center;
 }
 
-.abu-img-drop-icon {
+.abu-admin .abu-img-drop-icon {
 	font-size: 28px;
 	color: #9aa7c7;
 }
 
-.abu-img-drop-text {
+.abu-admin .abu-img-drop-text {
 	color: #64748b;
 }
 
-/* Select appearance */
+
 .abu-admin .form-control::placeholder {
 	color: #9aa6b3;
 }
@@ -309,27 +309,27 @@ span.sv-box svg {
 	border-radius: 8px;
 }
 
-/* small required star */
-.required {
+
+.abu-admin .required {
 	color: #ef4444;
 	margin-left: 4px;
 }
 
-.btn {
+.abu-admin .btn {
 	display: inline-block;
 	padding: 8px 14px;
 	border-radius: 6px;
 	cursor: pointer;
 }
 
-.btn-info {
+.abu-admin .btn-info {
 	background: #2563eb;
 	color: #fff;
 	border: none;
 	padding: 12px;
 }
 
-.btn-success {
+.abu-admin .btn-success {
 	background: #10b981;
 	color: #fff;
 	border: none;
@@ -346,12 +346,12 @@ span.sv-box svg {
 	border-radius: 5px;
 }
 
-.abu-section input,
-.abu-section select {
+.abu-admin .abu-section input,
+.abu-admin .abu-section select {
 	border-color: #cbd5e1;
 }
 
-.abu-button-group {
+.abu-admin .abu-button-group {
 	display: flex;
 	gap: 12px;
 	margin-top: 12px;
@@ -359,7 +359,7 @@ span.sv-box svg {
 	justify-content: flex-end;
 }
 
-.abu-tips {
+.abu-admin .abu-tips {
 	margin-top: 18px;
 	padding: 14px;
 	background: #fbfdff;
@@ -367,27 +367,32 @@ span.sv-box svg {
 	border-radius: 6px;
 }
 
-.abu-tips h3 {
+.abu-admin .abu-tips h3 {
 	margin-top: 0;
 }
 
-/* Small helpers */
-.form-control.error {
+
+.abu-admin .form-control.error {
 	border-color: #ef4444;
 }
 
-.jsImgeUploadBtn.button-large {
+.abu-admin .jsImgeUploadBtn.button-large {
 	margin-top: 8px;
 }
 
-/* Responsive */
-@media (max-width: 900px) {
-	.abu-prod-card-body {
+
+@media (max-width: 900px)  {
+	.abu-admin .abu-prod-card-body {
 		flex-direction: column;
 	}
 
-	.abu-column-left,
-	.abu-column-right {
+	.abu-admin .abu-column-left,
+.abu-admin .abu-column-right {
 		max-width: 100%;
 	}
 }
+@media (max-width: 782px) {
+    .abu-admin .two-cols-row, .abu-admin .abu-header { flex-direction: column; align-items: stretch; }
+    .abu-admin .abu-img-dropzone-body { flex-wrap: wrap; }
+}
+.abu-admin .jsCategorySearch { margin-bottom: 10px; }

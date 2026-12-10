@@ -3,76 +3,63 @@ Contributors: wpautuskey
 Donate link: https://autuskey.com/
 Tags: WooCommerce, bulk upload, product uploader, bulk product upload WooCommerce, upload multiple products
 Requires at least: 6.5
-Tested up to: 6.8
+Tested up to: 7.2
+Requires Plugins: woocommerce
 Requires PHP: 7.4
-Stable tag: 1.0.1
+Stable tag: 1.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Upload multiple products from a single page in WooCommerce with Autuskey Bulk Upload – the fastest way to manage your store's inventory.
+Ceate multiple products from a single page in WooCommerce with Autuskey Bulk Upload – the fastest way to manage your store's inventory.
 
 == Description ==
 
-Autuskey Bulk Upload offers the simplest and most efficient solution for bulk upload WooCommerce products. Forget tedious individual product entries.
+Autuskey Bulk Upload lets administrators create and publish multiple simple products from one page. Add a blank product card or duplicate an existing card, fill in the details, choose media library images, and save the batch.
 
-This plugin provides a clean and intuitive interface, allowing you to upload multiple products from a single page. Thus, saving you significant time and effort whether you're launching a new store or managing an existing catalog. It's the hassle-free way to handle your WooCommerce CSV product importer needs and beyond.
+Features:
+* Product name, plain-text description, regular price, and optional SKU.
+* Optional percentage discounts calculated using the store's price precision.
+* Optional stock quantities: blank disables stock management; zero marks the product out of stock.
+* Searchable category selector showing full category paths at any depth. The chosen category and its ancestors are assigned. Leaving the default uses WooCommerce's default category.
+* Optional shipping class, including a genuine No Shipping Class option.
+* Multiple media library images and a featured-image choice for each product.
+* Duplicate cards retain details and images but clear the SKU.
+* Server-side validation, duplicate SKU checks, and WooCommerce product API saving.
+* Actual saved counts, per-product errors, and restoration of rows requiring correction.
+* Redirect after submission and duplicate-submission protection.
+* Styles, JavaScript, and media assets load only on the uploader screen.
 
-### Features:
-- Upload multiple WooCommerce products from a single page.
-- Bulk upload support for simple product types.
-- Intuitive dashboard – no complex setup needed.
-- Supports all essential WooCommerce product fields.
-- Compatible with the latest versions of WordPress and WooCommerce.
-- Lightweight and fast – no performance issues.
-
-Save hours of manual product entry and simplify store management with Autuskey Bulk Upload.
-
-### Benefits:
-- Significant Time Savings: Eliminate the tedious process of adding products individually, freeing up valuable time.
-- Effortless Bulk Upload: Upload multiple WooCommerce products simultaneously from a single, user-friendly page.
-- Simplified Store Management: Streamline your workflow for both new store setups and ongoing product catalog maintenance.
-- Intuitive and Easy to Use: No complex configurations or technical expertise required with the clean dashboard.
-- Comprehensive Product Field Support: Includes all essential WooCommerce fields for accurate product information.
-- Guaranteed Compatibility: Works seamlessly with the latest versions of WordPress and WooCommerce.
-- Lightweight and Fast Performance: Ensures your website remains speedy and efficient without plugin-related slowdowns.
-
-### How does it work?
-
-Autuskey Bulk Upload provides a user-friendly interface where you can easily input or import your product data. While currently focused on simple product types, it allows for the quick population of crucial details for numerous items at once.
-
-Think of it as your efficient WooCommerce CSV product importer alternative, offering a direct, in-platform experience. For instance, if you're launching a clothing store with multiple t-shirt variations or managing a bookstore with hundreds of titles, this plugin drastically reduces the time spent on initial setup or adding new inventory.
+Products are published immediately. This plugin creates new simple products; it does not update existing products, import/export CSV files, create variations, or import images from external URLs. The same description is used for the full and short descriptions. Weight, dimensions, attributes, and downloadable products are not provided by this form.
 
 == Installation ==
 
-1. Download the plugin zip file.
-2. Go to your WordPress Admin Dashboard.
-3. Navigate to **Plugins > Add New > Upload Plugin**.
-4. Upload the downloaded zip file and click **Install Now**.
-5. Activate the plugin through the 'Plugins' menu in WordPress.
-6. Navigate to **Bulk Product Uploader** in the admin menu to start uploading multiple products.
+1. Install and activate WooCommerce.
+2. Upload and activate Autuskey Bulk Upload through Plugins > Add New > Upload Plugin.
+3. Open Bulk Product Uploader > Bulk Upload Settings to enable discount, SKU, stock, and shipping fields as needed.
+4. Open Bulk Product Uploader, enter product details, and choose images.
+5. Click Save Products or Save All Products. Review the saved count and any errors.
+
+The uploader requires manage_options, edit_products, and publish_products permissions. Settings remain administrator-only.
 
 == Frequently Asked Questions ==
 
-= What is the best way to bulk upload products to WooCommerce? =
-Many users look for the most efficient method. The answer often involves using a plugin like Autuskey Bulk Upload or the built-in CSV importer.
+= Does this import CSV files or update existing products? =
+No. It creates new simple products using the on-screen form. Use WooCommerce's CSV tools for CSV imports or updates.
 
-= Can I bulk upload product images in WooCommerce? =
-Image handling is a common concern. Yes, plugins and the importer typically support this, often via URLs or by uploading images to the media library beforehand.
+= How are images added? =
+Choose or upload images through the WordPress media library. Select a radio button to choose the featured image. Remaining images form the product gallery. Image upload availability follows your WordPress media permissions.
 
-= How do I bulk update existing WooCommerce products? =
-Users often need to make changes to their catalog in bulk. This can also be done using import/export tools or dedicated bulk editing plugins.
+= How do discounts work? =
+Enable Discount in settings and choose a percentage. The preview updates when the regular price or discount changes. The server recalculates the price when saving. Zero discount leaves the sale price blank. Prices accept a decimal point or comma, without thousands separators.
 
-= What is the WooCommerce CSV format for product import? =
-Understanding the required CSV structure is crucial for successful imports. WooCommerce provides a sample CSV file as a guideline.
+= What happens when validation fails? =
+No products are saved if any row fails initial validation. The submitted rows are restored for correction. If a save fails after validation, successful rows are excluded from the retry form. If a product was created before an error, its ID is reported so you can inspect it before trying again. Results and retry data are retained for one hour; they are not permanent drafts.
 
-= Is there a limit to how many products I can bulk upload to WooCommerce? =
-While WooCommerce itself can handle many products, server limitations (like upload size and execution time) might affect the number you can upload at once.
+= How many products can I save at once? =
+The form supports up to 100 products per submission. PHP input limits, execution time, and image counts may require smaller batches. An incomplete submission is rejected. Save smaller batches on constrained hosting.
 
-= Can I bulk upload variable products in WooCommerce? =
-Yes, but it's more complex than simple products and requires a specific CSV structure or more advanced plugin features. Autuskey Bulk Upload currently supports simple products, with variable product support planned for future updates.
-
-= What if my bulk product upload fails in WooCommerce? =
-Troubleshooting import errors is a common issue. Reasons can include incorrect CSV formatting, missing data, or server limitations.
+= Can I save drafts or variable products? =
+No. Products are published immediately, and only simple products are supported.
 
 == Screenshots ==
 
@@ -99,13 +86,24 @@ Troubleshooting import errors is a common issue. Reasons can include incorrect C
 * Subcategory loading now uses WordPress AJAX (`admin-ajax.php`) with nonce checks to reliably populate dependent category selects.
 * Minor bug fixes and layout resilience updates so sections collapse gracefully when optional fields are disabled.
 
+= 1.0.2 =
+* Save products through WC_Product_Simple with validated prices, SKUs, stock, categories, shipping classes, and images.
+* Fix discount rounding, stale sale prices, blank sale prices, and stock status.
+* Fix No Shipping Class creating an unintended taxonomy term.
+* Replace dependent category dropdowns with one searchable selector showing full category paths.
+* Report actual save results, preserve retry rows, and protect against duplicate submissions.
+* Preserve featured-image choices and scope image removal to the current product.
+* Clear SKU when duplicating a card and remove the 10-character SKU limit.
+* Add WooCommerce dependency and explicit permission checks.
+* Restrict admin assets to the uploader, declare jQuery dependency, and scope CSS.
+* Improve labels, keyboard controls, mobile layout, and store-currency display.
+* Remove unused category endpoint and legacy helper functions.
+* Correct documentation to describe supported features and limitations.
+
 == Upgrade Notice ==
 
-= 1.0.0 =
-No upgrade instructions for this version.
-
-= 1.0.1 =
-UI refresh and usability fixes: refreshed admin layout and form styles; scoped CSS/JS to `.abu-admin`; fixed subcategory AJAX loading and label/id handling on cloned product blocks. No database changes. After updating, clear browser and plugin/object caches.
+= 1.0.2 =
+Back up your site before upgrading. Existing products are not migrated or repaired by this update. Existing discount, SKU, stock, and shipping settings are retained. The category-depth setting is retired; the new selector supports all depths. Clear cached plugin assets after updating. Verify a small batch on a staging store before production use.
 
 == Support ==
 

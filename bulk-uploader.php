@@ -1,51 +1,24 @@
 <?php
-if ( ! defined( 'ABSPATH' ) ) exit; // Exit if accessed directly
-
-if ( isset( $_POST['form-action'] ) && $_POST['form-action'] === 'submit-form' ) {
-    // Verify the nonce before processing the form
-    if ( isset( $_POST['bulk_product_import_nonce'] ) ) {
-        $nonce = sanitize_text_field( wp_unslash( $_POST['bulk_product_import_nonce' ] ) );
-
-        if ( wp_verify_nonce( $nonce, 'bulk_product_import_action' ) ) {
-            atbu_process_post_products();
+if ( ! defined( 'ABSPATH' ) ) exit;
+$op1 = get_option( 'atbu_op1', '' );
+$op2 = get_option( 'atbu_op2', '' );
+$op3 = get_option( 'atbu_op3', '' );
+$op5 = get_option( 'atbu_op5', '' );
+$result = atbu_result();
+$categories = get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) );
+$category_labels = array();
+if ( ! is_wp_error( $categories ) ) {
+    $names = wp_list_pluck( $categories, 'name', 'term_id' );
+    foreach ( $categories as $category ) {
+        $path = array();
+        foreach ( array_reverse( get_ancestors( $category->term_id, 'product_cat', 'taxonomy' ) ) as $ancestor ) {
+            if ( isset( $names[$ancestor] ) ) $path[] = $names[$ancestor];
         }
-    } else {
-        wp_die( esc_html__( 'Security check failed. Please try again.', 'autuskey-bulk-upload' ) );
+        $path[] = $category->name;
+        $category_labels[$category->term_id] = implode( ' / ', $path );
     }
+    asort( $category_labels, SORT_NATURAL | SORT_FLAG_CASE );
 }
-
-// Get product categories
-$cat = get_terms(
-    array(
-        'taxonomy'   => 'product_cat',
-        'post_type'  => 'product',
-        'hide_empty' => false,
-        'parent'     => 0,
-    )
-);
-
-// Ensure categories retrieval was successful
-if ( is_wp_error( $cat ) ) {
-    $cat = [];
-}
-
-/* Get and sanitize settings */
-$op1 = sanitize_text_field( get_option( 'atbu_op1' ) );
-$op2 = sanitize_text_field( get_option( 'atbu_op2' ) );
-$op3 = sanitize_text_field( get_option( 'atbu_op3' ) );
-$op4 = sanitize_text_field( get_option( 'atbu_op4' ) );
-$op5 = sanitize_text_field( get_option( 'atbu_op5' ) );
-
-// Prepare first category ID for initial subcategory fetch
-$product_cat_id = null;
-if ( ! empty( $cat ) && is_array( $cat ) ) {
-    $first_cat = $cat[0];
-    $id_by_slug = get_term_by( 'slug', $first_cat->slug, 'product_cat' );
-    if ( $id_by_slug && ! is_wp_error( $id_by_slug ) ) {
-        $product_cat_id = $id_by_slug->term_id;
-    }
-}
-
 ?>
 
 <div class="abu-admin">
@@ -61,12 +34,16 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
         </div>
     </div>
 
-    <?php if ( isset( $_POST['form-action'] ) && $_POST['form-action'] === 'submit-form' ) : ?>
-        <p class="abu-alert abu-alert-success"><?php echo esc_html__( 'All products have been added successfully.', 'autuskey-bulk-upload' ); ?></p>
+    <?php if ( $result ) : ?>
+        <div class="notice <?php echo empty( $result['errors'] ) ? 'notice-success' : 'notice-error'; ?>" role="status">
+            <p><?php printf( esc_html__( 'Products saved: %d.', 'autuskey-bulk-upload' ), (int) $result['saved'] ); ?></p>
+            <?php foreach ( $result['errors'] as $error ) : ?><p><?php echo esc_html( $error ); ?></p><?php endforeach; ?>
+            <?php if ( ! empty( $result['retry'] ) ) : ?><p><?php esc_html_e( 'Review the restored rows below before saving again. Successfully saved rows are not included.', 'autuskey-bulk-upload' ); ?></p><?php endif; ?>
+        </div>
     <?php endif; ?>
 
     <div class="abu-content">
-        <form name="bulk product" class="jsProdForm abu-form" method="POST">
+        <form name="bulk product" class="jsProdForm abu-form" method="POST" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
             <ul class="jsProdFormList abu-prod-list">
                 <li class="abu-prod-card">
                     <div class="abu-prod-card-head">
@@ -74,12 +51,12 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
                             <span class="prd-count">1</span>
                             <div class="abu-prod-title-text">
                                 <strong><?php echo esc_html__( 'Product 1', 'autuskey-bulk-upload' ); ?></strong>
-                                <span class="abu-prod-meta">SKU: Not set &nbsp; Price: $0.00</span>
+                                <span class="abu-prod-meta"></span>
                             </div>
                         </div>
                         <div class="abu-prod-controls">
                             <button class="jsDuplicateBlock button" type="button"><?php echo esc_html__( 'Duplicate', 'autuskey-bulk-upload' ); ?></button>
-                            <span class="dashicons dashicons-no-alt jsRemoveBlock" title="Remove"></span>
+                            <button type="button" class="button jsRemoveBlock" aria-label="<?php esc_attr_e( 'Remove product', 'autuskey-bulk-upload' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
                         </div>
                     </div>
 
@@ -93,19 +70,19 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
                                 <div>
                                     <div class="form-group">
                                         <label for="prod_name_0"><?php echo esc_html__( 'Product Name', 'autuskey-bulk-upload' ); ?> <span class="required">*</span></label>
-                                        <input id="prod_name_0" type="text" name="prod_name[]" class="form-control jsProdName" placeholder="<?php echo esc_html__( 'Enter product name', 'autuskey-bulk-upload' ); ?>" />
+                                        <input id="prod_name_0" type="text" name="prod_name[]" class="form-control jsProdName" required placeholder="<?php echo esc_html__( 'Enter product name', 'autuskey-bulk-upload' ); ?>" />
                                     </div>
 
                                     <div class="form-row" style="margin-top:20px;">
                                         <?php if ( $op2 == 'on' ) { ?>
                                         <div class="form-group small">
-                                            <label for="prod_sku_0"><?php echo esc_html__( 'SKU', 'autuskey-bulk-upload' ); ?> <span class="required">*</span></label>
-                                            <input id="prod_sku_0" type="text" name="prod_sku[]" class="form-control jsProdSKU" placeholder="<?php echo esc_html__( 'Product SKU', 'autuskey-bulk-upload' ); ?>" maxlength="10" />
+                                            <label for="prod_sku_0"><?php echo esc_html__( 'SKU', 'autuskey-bulk-upload' ); ?></label>
+                                            <input id="prod_sku_0" type="text" name="prod_sku[]" class="form-control jsProdSKU" placeholder="<?php echo esc_html__( 'Product SKU', 'autuskey-bulk-upload' ); ?>" />
                                         </div>
                                         <?php } if ( $op3 == 'on' ) { ?>
                                         <div class="form-group small">
                                             <label for="prod_stock_0"><?php echo esc_html__( 'Stock Quantity', 'autuskey-bulk-upload' ); ?></label>
-                                            <input id="prod_stock_0" type="number" name="prod_stock[]" class="form-control jsStock" value="0" />
+                                            <input id="prod_stock_0" type="number" name="prod_stock[]" class="form-control jsStock" min="0" step="1" placeholder="<?php esc_attr_e( 'Blank = do not manage stock', 'autuskey-bulk-upload' ); ?>" />
                                         </div>
                                         <?php } ?>
                                     </div>
@@ -125,14 +102,14 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
                             </h4>
                             <div class="abu-grid three-cols">
                                 <div class="form-group">
-                                    <label><?php echo esc_html__( 'Regular Price', 'autuskey-bulk-upload' ); ?></label>
-                                    <input type="text" name="prod_price[]" class="form-control jsProdPrice jsDecimal" placeholder="<?php echo esc_html__( 'Regular Price', 'autuskey-bulk-upload' ); ?>" />
+                                    <label><?php echo esc_html__( 'Regular Price', 'autuskey-bulk-upload' ); ?> <span class="required">*</span></label>
+                                    <input type="text" name="prod_price[]" class="form-control jsProdPrice" inputmode="decimal" required placeholder="<?php echo esc_html__( 'Regular Price', 'autuskey-bulk-upload' ); ?>" />
                                 </div>
 
                                 <?php if ( $op1 == 'on' ) { ?>
                                 <div class="form-group">
                                     <label><?php echo esc_html__( 'Discount (%)', 'autuskey-bulk-upload' ); ?></label>
-                                    <select class="form-control jsProdDisc" title="<?php echo esc_html__( 'Select Discount', 'autuskey-bulk-upload' ); ?>">
+                                    <select name="prod_discount[]" class="form-control jsProdDisc" title="<?php echo esc_html__( 'Select Discount', 'autuskey-bulk-upload' ); ?>">
                                         <option value="0">0</option>
                                         <option value="5">5%</option>
                                         <option value="10">10%</option>
@@ -158,53 +135,16 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
                                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-tag w-5 h-5 text-purple-600 mr-2"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"></path><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"></circle></svg>
                                 <?php echo esc_html__( 'Categories', 'autuskey-bulk-upload' ); ?>
                             </h4>
-                            <div class="abu-grid three-cols">
-                                <?php if ( $op4 == 1 || $op4 == 2 || $op4 == 3 ) { ?>
-                                <div class="form-group">
-                                    <label><?php echo esc_html__( 'Primary Category', 'autuskey-bulk-upload' ); ?></label>
-                                    <select name="category[]" class="form-control jsProdCat">
-                                    <?php
-                                        if ( ! empty( $cat ) && is_array( $cat ) ) {
-                                            foreach ( $cat as $k => $v ) {
-                                                echo '<option value="' . esc_attr( $v->slug ) . '">' . esc_html( $v->name ) . '</option>';
-                                            }
-                                        }
-                                    ?>
-                                    </select>
-                                </div>
-                                <?php }
-                                if ( $op4 == 2 || $op4 == 3 ) { ?>
-                                <div class="form-group">
-                                    <label><?php echo esc_html__( 'Sub-Category 1', 'autuskey-bulk-upload' ); ?></label>
-                                    <select name="category_level_1[]" class="form-control jsProdCat1">
-                                        <option value=""><?php echo esc_html__( 'Select Sub Category', 'autuskey-bulk-upload' ); ?></option>
-                                        <?php
-                                            $args = array(
-                                                'hierarchical' => true,
-                                                'hide_empty'   => false,
-                                                'parent'       => $product_cat_id,
-                                                'taxonomy'     => 'product_cat',
-                                            );
-
-                                            $subcats = get_categories( $args );
-
-                                            if ( ! empty( $subcats ) && ! is_wp_error( $subcats ) ) {
-                                                foreach ( $subcats as $sc ) {
-                                                    echo '<option value="' . esc_attr( $sc->slug ) . '">' . esc_html( $sc->name ) . '</option>';
-                                                }
-                                            }
-                                        ?>
-                                    </select>
-                                </div>
-                                <?php }
-                                if ( $op4 == 3 ) { ?>
-                                <div class="form-group">
-                                    <label><?php echo esc_html__( 'Sub-Category 2', 'autuskey-bulk-upload' ); ?></label>
-                                    <select name="category_level_2[]" class="form-control jsProdCat2">
-                                        <option value=""><?php echo esc_html__( 'Select Sub Category', 'autuskey-bulk-upload' ); ?></option>
-                                    </select>
-                                </div>
-                                <?php } ?>
+                            <div class="form-group">
+                                <label for="category_search_0"><?php esc_html_e( 'Search categories', 'autuskey-bulk-upload' ); ?></label>
+                                <input id="category_search_0" type="search" class="form-control jsCategorySearch" />
+                                <label for="category_0"><?php esc_html_e( 'Category', 'autuskey-bulk-upload' ); ?></label>
+                                <select id="category_0" name="category[]" class="form-control jsProdCat">
+                                    <option value="0"><?php esc_html_e( 'Default category', 'autuskey-bulk-upload' ); ?></option>
+                                    <?php foreach ( $category_labels as $id => $label ) : ?>
+                                        <option value="<?php echo esc_attr( $id ); ?>"><?php echo esc_html( $label ); ?></option>
+                                    <?php endforeach; ?>
+                                </select>
                             </div>
                         </div>
 
@@ -218,7 +158,7 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
                                 <div class="form-group">
                                     <label><?php echo esc_html__( 'Shipping Class', 'autuskey-bulk-upload' ); ?></label>
                                     <select name="prod_shipping[]" class="form-control">
-                                        <option value="-1"><?php echo esc_html__( 'No Shipping Class', 'autuskey-bulk-upload' ); ?></option>
+                                        <option value="0"><?php echo esc_html__( 'No Shipping Class', 'autuskey-bulk-upload' ); ?></option>
                                         <?php
                                             $shipping_classes = get_terms(
                                                 array(
@@ -229,10 +169,10 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
 
                                             if ( ! empty( $shipping_classes ) && ! is_wp_error( $shipping_classes ) ) {
                                                 foreach ( $shipping_classes as $class ) {
-                                                    echo '<option value="' . esc_attr( $class->slug ) . '">' . esc_html( $class->name ) . '</option>';
+                                                    echo '<option value="' . esc_attr( $class->term_id ) . '">' . esc_html( $class->name ) . '</option>';
                                                 }
                                             } else {
-                                                echo '<option value="-1">' . esc_html__( 'No Shipping Classes Available', 'autuskey-bulk-upload' ) . '</option>';
+                                                echo '<option value="0">' . esc_html__( 'No Shipping Classes Available', 'autuskey-bulk-upload' ) . '</option>';
                                             }
                                         ?>
                                     </select>
@@ -261,19 +201,21 @@ if ( ! empty( $cat ) && is_array( $cat ) ) {
 
             <div class="abu-button-group">
                 <button class="jsAddProd btn btn-info" type="button"><?php echo esc_html__( 'Add Another Product', 'autuskey-bulk-upload' ); ?></button>
-                <input type="hidden" name="form-action" value="submit-form">
+                <input type="hidden" name="action" value="atbu_save_products">
                 <button type="submit" class="jsSaveProd btn btn-success"><?php echo esc_html__( 'Save Products', 'autuskey-bulk-upload' ); ?></button>
             </div>
 
             <?php wp_nonce_field( 'bulk_product_import_action', 'bulk_product_import_nonce' ); ?>
+            <input type="hidden" name="atbu_token" value="<?php echo esc_attr( wp_generate_uuid4() ); ?>">
+            <input type="hidden" name="atbu_complete" value="1">
         </form>
 
         <div class="abu-tips">
             <h3><?php echo esc_html__( 'Tips for Bulk Upload', 'autuskey-bulk-upload' ); ?></h3>
             <ul>
                 <li><?php echo esc_html__( 'Fill in required fields (marked with *) for each product', 'autuskey-bulk-upload' ); ?></li>
-                <li><?php echo esc_html__( 'Use the duplicate button to copy similar products and modify them', 'autuskey-bulk-upload' ); ?></li>
-                <li><?php echo esc_html__( 'Save regularly to avoid losing your work', 'autuskey-bulk-upload' ); ?></li>
+                <li><?php echo esc_html__( 'Duplicate copies product details and images; enter a new SKU for the copy', 'autuskey-bulk-upload' ); ?></li>
+                <li><?php echo esc_html__( 'Products are published immediately. Save batches of up to 100 products; server limits may require smaller batches', 'autuskey-bulk-upload' ); ?></li>
             </ul>
         </div>
     </div>

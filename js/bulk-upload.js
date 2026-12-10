@@ -1,293 +1,145 @@
-jQuery(document).ready(function ($) {
-
-  // Limit all interactions to the plugin container
+jQuery(function ($) {
   const $container = $('.abu-admin');
   if (!$container.length) return;
+  const $form = $container.find('.jsProdForm');
+  const $list = $container.find('.jsProdFormList');
+  const $template = $list.children('li').first().clone();
+  const categoryOptions = $template.find('.jsProdCat').html();
+  let busy = false;
+  let serial = 0;
 
-  /** Remove Product Block */
-  $container.on('click', '.jsRemoveBlock', function (e) {
-    e.preventDefault();
-    const $list = $container.find('.jsProdFormList');
-    if ($list.find('li').length > 1) {
-      $(this).closest('li').remove();
-    }
-  });
-
-  /** Add Gallery Images (WordPress media) */
-  $container.on('click', '.jsImgeUploadBtn', function (e) {
-    e.preventDefault();
-    const button = $(this);
-
-    if (typeof wp !== 'undefined' && wp.media && wp.media.editor) {
-      wp.media.editor.send.attachment = function (props, attachment) {
-        displayGalleryImage(button, attachment);
-      };
-      wp.media.editor.open(button);
-    }
-  });
-
-  function displayGalleryImage(button, attachment) {
-    const parent = button.closest('li');
-    const index = parent.index();
-    const containerImg = parent.find('.jsImgWrapper');
-
-    const img = $('<img/>').attr('src', attachment.url).attr('alt', 'Gallery Image');
-    const input = $('<input/>').attr({ type: 'hidden', name: `gallery_img_${index}[]`, value: attachment.id });
-    const checkbox = $('<input/>').attr({ type: 'radio', name: `featured_img_${index}`, value: attachment.id, class: 'jsRadioBox radiobox' });
-    const removeIcon = $('<span/>').addClass('dashicons dashicons-no-alt jsRemoveImg');
-
-    const wrapper = $('<p/>').append(img, input, checkbox, removeIcon);
-    containerImg.append(wrapper);
-
-    parent.find('.jsRadioBox').first().prop('checked', true);
+  function price(value) {
+    return Number(String(value).replace(',', '.'));
   }
 
-  /** Remove Gallery Images */
-  $container.on('click', '.jsRemoveImg', function (e) {
-    e.preventDefault();
-    $(this).closest('p').remove();
-    $container.find('.jsRadioBox').first().prop('checked', true);
-  });
-
-  /** Calculate sell price on discount change */
-  $container.on('change', '.jsProdDisc', function () {
-    const parent = $(this).closest('li');
-    const price = parseFloat(parent.find('.jsProdPrice').val()) || 0;
-    const discount = parseFloat($(this).val()) || 0;
-    const totalDiscount = (price * discount) / 100;
-    const sellPrice = Math.round(price - totalDiscount);
-    parent.find('.jsProdSellPrice').val(sellPrice);
-  });
-
-  /** Validate before submit */
-  $container.on('click', '.jsSaveProd', function (e) {
-    let isValid = true;
-    $container.find('.jsProdFormList li').each(function () {
-      const $el = $(this);
-      const prodName = $el.find('.jsProdName');
-      if (!prodName.val() || !prodName.val().trim()) { prodName.addClass('error'); isValid = false; } else { prodName.removeClass('error'); }
-      const prodPrice = $el.find('.jsProdPrice');
-      if (!prodPrice.val() || !prodPrice.val().trim()) { prodPrice.addClass('error'); isValid = false; } else { prodPrice.removeClass('error'); }
+  function refresh() {
+    const $cards = $list.children('li');
+    // Detach radio groups first to avoid collisions when inserting/removing cards.
+    $cards.each(function () {
+      $(this).find('.jsRadioBox').attr('name', 'atbu_temporary_' + (++serial));
     });
-
-    if (!isValid) {
-      e.preventDefault();
-      alert('Please fill in all required fields.');
-    }
-    return isValid;
-  });
-
-  /** Accept only decimal input */
-  $container.on('keydown', '.jsDecimal', function (event) {
-    const allowedKeys = [8, 9, 37, 39, 46, 190];
-    if ((event.keyCode >= 48 && event.keyCode <= 57) || (event.keyCode >= 96 && event.keyCode <= 105)) { return; }
-    if (allowedKeys.includes(event.keyCode)) {
-      if (event.keyCode === 190 && $(this).val().indexOf('.') !== -1) { event.preventDefault(); }
-      return;
-    }
-    event.preventDefault();
-  });
-
-  /** Add New Product - duplicates the first card */
-  $container.on('click', '.jsAddProd', function (e) {
-    e.preventDefault();
-    const $list = $container.find('.jsProdFormList');
-    const $first = $list.find('li').first();
-    const $clone = $first.clone();
-
-    // Reset inputs in clone
-    $clone.find('input[type="text"], input[type="number"], textarea').val('').removeClass('error');
-    $clone.find('select').prop('selectedIndex', 0);
-    $clone.find('.jsImgWrapper').empty();
-
-    $list.append($clone);
-  refreshProductState();
-  });
-
-  /** Fetch Subcategories on category change */
-  $container.on('change', '.jsProdCat', function () {
-    const parent = $(this).closest('li');
-    const parentcat = parent.find('.jsProdCat').val();
-    const $child = parent.find('.jsProdCat1');
-    const ajaxUrl = bulk_uploader_url.ajax_url;
-
-    // Clear child while loading
-    $child.html('<option>' + (bulk_uploader_url.loading_text || 'Loading...') + '</option>');
-
-    $.ajax({
-      method: 'POST',
-      url: ajaxUrl,
-      data: { action: 'ab_get_subcategories', parent_cat: parentcat, nonce: bulk_uploader_url.nonce },
-      dataType: 'json',
-      success: function (res) {
-        if (res.success) {
-          $child.html(res.data);
-        } else {
-          console.error('Error response:', res.data);
-          $child.html('<option value="">' + (bulk_uploader_url.error_text || 'Unable to load') + '</option>');
-        }
-      },
-      error: function (xhr, status, err) {
-        console.error('Error fetching subcategories:', status, err, xhr.responseText);
-        $child.html('<option value="">' + (bulk_uploader_url.error_text || 'Unable to load') + '</option>');
-      }
-    });
-  });
-
-  /** Fetch Subcategories on sub-category change */
-  $container.on('change', '.jsProdCat1', function () {
-    const parent = $(this).closest('li');
-    const parentcat = parent.find('.jsProdCat1').val();
-    const $child = parent.find('.jsProdCat2');
-    const ajaxUrl = bulk_uploader_url.ajax_url;
-
-    $child.html('<option>' + (bulk_uploader_url.loading_text || 'Loading...') + '</option>');
-
-    $.ajax({
-      method: 'POST',
-      url: ajaxUrl,
-      data: { action: 'ab_get_subcategories', parent_cat: parentcat, nonce: bulk_uploader_url.nonce },
-      dataType: 'json',
-      success: function (res) {
-        if (res.success) {
-          $child.html(res.data);
-        } else {
-          console.error('Error response:', res.data);
-          $child.html('<option value="">' + (bulk_uploader_url.error_text || 'Unable to load') + '</option>');
-        }
-      },
-      error: function (xhr, status, err) {
-        console.error('Error fetching subcategories:', status, err, xhr.responseText);
-        $child.html('<option value="">' + (bulk_uploader_url.error_text || 'Unable to load') + '</option>');
-      }
-    });
-  });
-
-  /** Import Products button text change (if present) */
-  $container.on('click', '.jsImportProd', function () { $(this).text('Importing...'); return true; });
-
-  /** Duplicate product card */
-  $container.on('click', '.jsDuplicateBlock', function (e) {
-    e.preventDefault();
-    const $current = $(this).closest('li');
-    const $clone = $current.clone();
-    // Keep values for duplicate (copy) but ensure inputs are clean of any JS state
-    $clone.find('.jsImgWrapper').clone();
-    $current.after($clone);
-    refreshProductState();
-  });
-
-  /** Update header metadata when name/sku/price changes */
-  $container.on('input change', '.jsProdName, .jsProdSKU, .jsProdPrice', function () {
-    const $li = $(this).closest('li');
-    updateHeaderMeta($li);
-    refreshProductState();
-  });
-
-  /** Remove product: also renumber */
-  $container.on('click', '.jsRemoveBlock', function (e) {
-    // Note: handler above already removes; here we just refresh state afterwards
-    setTimeout(refreshProductState, 10);
-  });
-
-  /** Save All button wiring */
-  $container.on('click', '.abu-save-all', function (e) {
-    e.preventDefault();
-    // Trigger the form save button which already has validation
-    $container.find('.jsSaveProd').trigger('click');
-  });
-
-  /** Rebuild product header names, gallery input names and Save All counter */
-  function refreshProductState() {
-    const $list = $container.find('.jsProdFormList');
-    const $items = $list.find('li');
-    $items.each(function (index) {
-      const $li = $(this);
-      const title = $li.find('.abu-prod-title strong');
-      const counter = $li.find('.prd-count');
-      counter.text(index + 1);
-      title.text('Product ' + (index + 1));
-
-      // Update header meta based on inputs
-      updateHeaderMeta($li);
-
-      // Ensure inputs/selects have unique ids and labels point to them
-      // Product name
-      const $name = $li.find('.jsProdName');
-      $name.attr('id', 'prod_name_' + index);
-      $li.find('label[for^="prod_name_"]').attr('for', 'prod_name_' + index);
-
-      // Description
-      const $desc = $li.find('.jsProdDesc');
-      $desc.attr('id', 'prod_desc_' + index);
-      $li.find('label[for^="prod_desc_"]').attr('for', 'prod_desc_' + index);
-
-      // SKU
-      const $sku = $li.find('.jsProdSKU');
-      $sku.attr('id', 'prod_sku_' + index);
-      $li.find('label[for^="prod_sku_"]').attr('for', 'prod_sku_' + index);
-
-      // Stock
-      const $stock = $li.find('.jsStock');
-      $stock.attr('id', 'prod_stock_' + index);
-      $li.find('label[for^="prod_stock_"]').attr('for', 'prod_stock_' + index);
-
-      // Price
-      const $price = $li.find('.jsProdPrice');
-      $price.attr('id', 'prod_price_' + index);
-      $li.find('label[for^="prod_price_"]').attr('for', 'prod_price_' + index);
-
-      // Discount
-      const $disc = $li.find('.jsProdDisc');
-      $disc.attr('id', 'prod_disc_' + index);
-      $li.find('label[for^="prod_disc_"]').attr('for', 'prod_disc_' + index);
-
-      // Sell price
-      const $sell = $li.find('.jsProdSellPrice');
-      $sell.attr('id', 'prod_sell_price_' + index);
-      $li.find('label[for^="prod_sell_price_"]').attr('for', 'prod_sell_price_' + index);
-
-      // Categories
-      $li.find('.jsProdCat').attr('id', 'category_' + index);
-      $li.find('label[for^="category_"]').attr('for', 'category_' + index);
-      $li.find('.jsProdCat1').attr('id', 'category_level_1_' + index);
-      $li.find('label[for^="category_level_1_"]').attr('for', 'category_level_1_' + index);
-      $li.find('.jsProdCat2').attr('id', 'category_level_2_' + index);
-      $li.find('label[for^="category_level_2_"]').attr('for', 'category_level_2_' + index);
-
-      // Shipping
-      $li.find('select[name="prod_shipping[]"]').attr('id', 'prod_shipping_' + index);
-      $li.find('label[for^="prod_shipping_"]').attr('for', 'prod_shipping_' + index);
-
-      // Images button
-      $li.find('.jsImgeUploadBtn').attr('id', 'prod_images_' + index);
-
-      // Update gallery inputs' names (so radios are unique per product)
-      $li.find('.jsImgWrapper p').each(function () {
-        const $p = $(this);
-        const $input = $p.find('input[type="hidden"]');
-        const imgId = $input.val() || '';
-        $input.attr('name', `gallery_img_${index}[]`);
-        $p.find('input[type="radio"]').attr('name', `featured_img_${index}`);
+    $cards.each(function (index) {
+      const $card = $(this);
+      $card.find('.prd-count').text(index + 1);
+      $card.find('.abu-prod-title strong').text(atbu.product + ' ' + (index + 1));
+      $card.find('.form-group').each(function () {
+        $(this).find('input:not([type=hidden]), select, textarea').each(function (fieldIndex) {
+          const id = 'atbu_' + index + '_' + (++serial);
+          $(this).attr('id', id);
+          $(this).closest('.form-group').find('label').eq(fieldIndex).attr('for', id);
+        });
       });
+      $card.find('.jsImgWrapper input[type=hidden]').attr('name', 'gallery_img_' + index + '[]');
+      $card.find('.jsRadioBox').attr('name', 'featured_img_' + index);
+      if (!$card.find('.jsRadioBox:checked').length) $card.find('.jsRadioBox').first().prop('checked', true);
+      updatePrice($card);
     });
-
-    // Update Save All button with count and enable/disable
-    const count = $items.length;
-    const $saveAll = $container.find('.abu-save-all');
-    $saveAll.text(`Save All Products (${count})`);
-    if (count > 0) $saveAll.prop('disabled', false); else $saveAll.prop('disabled', true);
+    $container.find('.abu-save-all').text(atbu.save + ' (' + $cards.length + ')').prop('disabled', busy);
+    $container.find('.jsAddProd, .jsDuplicateBlock').prop('disabled', busy || $cards.length >= 100);
+    $container.find('.jsRemoveBlock').prop('disabled', busy || $cards.length <= 1);
   }
 
-  function updateHeaderMeta($li) {
-    const name = $li.find('.jsProdName').val() || '';
-    const sku = $li.find('.jsProdSKU').val() || 'Not set';
-    const priceVal = parseFloat($li.find('.jsProdPrice').val()) || 0;
-    const price = priceVal ? `$${priceVal.toFixed(2)}` : '$0.00';
-    $li.find('.abu-prod-meta').text(`SKU: ${sku} \u00A0 Price: ${price}`);
+  function updatePrice($card) {
+    const regular = price($card.find('.jsProdPrice').val());
+    const discount = Number($card.find('.jsProdDisc').val() || 0);
+    const sale = discount > 0 && Number.isFinite(regular) ? (regular * (1 - discount / 100)).toFixed(atbu.decimals) : '';
+    $card.find('.jsProdSellPrice').val(sale);
+    const amount = Number.isFinite(regular) ? regular.toFixed(atbu.decimals) : '—';
+    $card.find('.abu-prod-meta').text(( $card.find('.jsProdSKU').val() || '—' ) + ' · ' + atbu.currency + ' ' + amount);
   }
 
-  // initialize state on load
-  refreshProductState();
+  function addImage($card, attachment, selected) {
+    if ($card.find('.jsImgWrapper input[type=hidden]').filter(function () { return String(this.value) === String(attachment.id); }).length) return;
+    const $image = $('<img>', { src: attachment.url, alt: '' });
+    const $id = $('<input>', { type: 'hidden', value: attachment.id });
+    const $radio = $('<input>', { type: 'radio', value: attachment.id, class: 'jsRadioBox', 'aria-label': atbu.featured }).prop('checked', !!selected);
+    const $remove = $('<button>', { type: 'button', class: 'button jsRemoveImg', 'aria-label': atbu.remove }).text('×');
+    $card.find('.jsImgWrapper').append($('<p>').append($image, $id, $radio, $remove));
+  }
 
+  $container.on('click', '.jsImgeUploadBtn', function () {
+    const $card = $(this).closest('li');
+    const frame = wp.media({ title: atbu.images, library: { type: 'image' }, multiple: true });
+    frame.on('select', function () {
+      frame.state().get('selection').each(function (attachment) { addImage($card, attachment.toJSON(), false); });
+      refresh();
+    });
+    frame.open();
+  });
+  $container.on('click', '.jsRemoveImg', function () {
+    const $card = $(this).closest('li');
+    $(this).closest('p').remove();
+    if (!$card.find('.jsRadioBox:checked').length) $card.find('.jsRadioBox').first().prop('checked', true);
+  });
+  $container.on('click', '.jsRemoveBlock', function () {
+    if ($list.children('li').length > 1) $(this).closest('li').remove();
+    refresh();
+  });
+  $container.on('click', '.jsAddProd', function () {
+    if ($list.children('li').length >= 100) return;
+    $list.append($template.clone());
+    refresh();
+  });
+  $container.on('click', '.jsDuplicateBlock', function () {
+    if ($list.children('li').length >= 100) return;
+    const $source = $(this).closest('li');
+    const $copy = $source.clone();
+    // jQuery does not copy the current selection of selects and textareas reliably.
+    $source.find('select, textarea').each(function (index) { $copy.find('select, textarea').eq(index).val($(this).val()); });
+    const category = $source.find('.jsProdCat').val();
+    $copy.find('.jsProdCat').html(categoryOptions).val(category);
+    $copy.find('.jsCategorySearch, .jsProdSKU').val('');
+    $copy.find('.jsRadioBox').attr('name', 'atbu_copy_' + (++serial));
+    $source.after($copy);
+    refresh();
+  });
+  $container.on('input change', '.jsProdPrice, .jsProdDisc, .jsProdSKU', function () { updatePrice($(this).closest('li')); });
+  $container.on('input', '.jsCategorySearch', function () {
+    const query = this.value.toLowerCase();
+    const $select = $(this).closest('li').find('.jsProdCat');
+    const selected = $select.val();
+    $select.html(categoryOptions);
+    $select.find('option').each(function () {
+      if (this.value !== '0' && this.value !== selected && !this.text.toLowerCase().includes(query)) $(this).remove();
+    });
+    $select.val(selected);
+  });
+  $container.on('click', '.abu-save-all', function () { $form[0].requestSubmit(); });
+  $form.on('submit', function (event) {
+    if (busy) { event.preventDefault(); return; }
+    let valid = true;
+    $list.children('li').each(function () {
+      const $name = $(this).find('.jsProdName');
+      const $price = $(this).find('.jsProdPrice');
+      const nameValid = !!$name.val().trim();
+      const priceValid = /^\d+(?:[.,]\d+)?$/.test($price.val().trim()) && Number.isFinite(price($price.val()));
+      $name.toggleClass('error', !nameValid);
+      $price.toggleClass('error', !priceValid);
+      valid = valid && nameValid && priceValid;
+    });
+    if (!valid) { event.preventDefault(); window.alert(atbu.invalid); return; }
+    busy = true;
+    $container.find('button').prop('disabled', true);
+    $container.find('.jsSaveProd, .abu-save-all').text(atbu.saving);
+  });
+  window.addEventListener('pageshow', function () {
+    if (busy) { busy = false; $container.find('button').prop('disabled', false); $container.find('.jsSaveProd').text(atbu.save); refresh(); }
+  });
+
+  if (atbu.retry.length) {
+    $list.empty();
+    atbu.retry.forEach(function (row) {
+      const $card = $template.clone();
+      Object.keys(row).forEach(function (key) { $card.find('[name="' + key + '[]"]').val(row[key]); });
+      (row.images || []).forEach(function (id) {
+        const attachment = wp.media.attachment(Number(id));
+        addImage($card, { id: id, url: '' }, Number(id) === Number(row.featured));
+        attachment.fetch().then(function () {
+          $card.find('.jsImgWrapper input[type=hidden]').filter(function () { return String(this.value) === String(id); }).siblings('img').attr('src', attachment.get('url'));
+        });
+      });
+      $list.append($card);
+    });
+  }
+  refresh();
 });
