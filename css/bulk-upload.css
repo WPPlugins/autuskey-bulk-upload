@@ -396,3 +396,21 @@
     .abu-admin .abu-img-dropzone-body { flex-wrap: wrap; }
 }
 .abu-admin .jsCategorySearch { margin-bottom: 10px; }
+
+.abu-admin .abu-workspace, .abu-admin .abu-review {
+    margin: 0 0 20px;
+    padding: 18px;
+    border: 1px solid #c3c4c7;
+    border-radius: 6px;
+    background: #fff;
+}
+.abu-admin .abu-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0; }
+.abu-admin .abu-toolbar > label, .abu-admin .abu-bulk-field { display: flex; flex-direction: column; gap: 6px; }
+.abu-admin .abu-toolbar select { max-width: 300px; }
+.abu-admin .abu-review-scroll { overflow-x: auto; margin-bottom: 14px; }
+.abu-admin .abu-field-error, .abu-admin .abu-row-error { color: #b32d2e; display: block; }
+.abu-admin .abu-row-error { padding: 0 18px; }
+.abu-admin [hidden] { display: none !important; }
+.abu-admin [aria-invalid=true] { border-color: #b32d2e; }
+.abu-admin .jsSelectedCount { margin-left: 12px; }
+.abu-admin .abu-review:focus { outline: 2px solid #2271b1; outline-offset: 2px; }

@@ -30,7 +30,7 @@ if ( ! is_wp_error( $categories ) ) {
             <?php echo esc_html__( 'Bulk Product Uploader', 'autuskey-bulk-upload' ); ?>
         </h1>
         <div class="abu-header-actions">
-            <button type="button" class="abu-save-all button button-primary" disabled><?php echo esc_html__( 'Save All Products (0)', 'autuskey-bulk-upload' ); ?></button>
+            <button type="button" class="abu-save-all button button-primary" disabled><?php echo esc_html__( 'Review All Products (0)', 'autuskey-bulk-upload' ); ?></button>
         </div>
     </div>
 
@@ -43,7 +43,45 @@ if ( ! is_wp_error( $categories ) ) {
     <?php endif; ?>
 
     <div class="abu-content">
-        <form name="bulk product" class="jsProdForm abu-form" method="POST" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+        <form novalidate name="bulk product" class="jsProdForm abu-form" method="POST" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+            <div class="abu-workspace">
+                <h2><?php esc_html_e( 'Batch workspace', 'autuskey-bulk-upload' ); ?></h2>
+                <p><?php esc_html_e( 'Unfinished batches autosave privately to your account. Saving a batch does not create products.', 'autuskey-bulk-upload' ); ?></p>
+                <div class="abu-toolbar">
+                    <label><?php esc_html_e( 'Batch name', 'autuskey-bulk-upload' ); ?> <input type="text" class="jsBatchName" maxlength="150"></label>
+                    <button type="button" class="button jsSaveBatch"><?php esc_html_e( 'Save batch', 'autuskey-bulk-upload' ); ?></button>
+                    <label><?php esc_html_e( 'Saved batches', 'autuskey-bulk-upload' ); ?> <select class="jsSavedBatches"><option value=""><?php esc_html_e( 'Choose a batch', 'autuskey-bulk-upload' ); ?></option></select></label>
+                    <button type="button" class="button jsLoadBatch"><?php esc_html_e( 'Resume', 'autuskey-bulk-upload' ); ?></button>
+                    <button type="button" class="button jsDeleteBatch"><?php esc_html_e( 'Delete saved batch', 'autuskey-bulk-upload' ); ?></button>
+                    <button type="button" class="button jsNewBatch"><?php esc_html_e( 'New batch', 'autuskey-bulk-upload' ); ?></button>
+                </div>
+                <p class="jsWorkspaceMessage" role="status" aria-live="polite"></p>
+                <label><?php esc_html_e( 'Create products as', 'autuskey-bulk-upload' ); ?>
+                    <select name="atbu_status" class="jsProductStatus">
+                        <option value="draft"><?php esc_html_e( 'Draft', 'autuskey-bulk-upload' ); ?></option>
+                        <?php if ( current_user_can( 'publish_products' ) ) : ?><option value="publish"><?php esc_html_e( 'Published', 'autuskey-bulk-upload' ); ?></option><?php endif; ?>
+                    </select>
+                </label>
+                <input type="hidden" name="atbu_batch_id" class="jsBatchId" value="">
+                <input type="hidden" name="atbu_revision" class="jsBatchRevision" value="0">
+            </div>
+            <div class="abu-workspace">
+                <h2><?php esc_html_e( 'Apply to selected products', 'autuskey-bulk-upload' ); ?></h2>
+                <label><input type="checkbox" class="jsSelectAll"> <?php esc_html_e( 'Select all', 'autuskey-bulk-upload' ); ?></label>
+                <span class="jsSelectedCount" aria-live="polite"></span>
+                <div class="abu-toolbar jsBulkFields"></div>
+                <button type="button" class="button jsApplySelected"><?php esc_html_e( 'Apply checked fields', 'autuskey-bulk-upload' ); ?></button>
+                <p class="jsBulkMessage" role="status"></p>
+            </div>
+            <div class="abu-review" hidden tabindex="-1" aria-labelledby="atbu-review-title">
+                <h2 id="atbu-review-title"><?php esc_html_e( 'Review this batch', 'autuskey-bulk-upload' ); ?></h2>
+                <p class="jsReviewSummary" role="status"></p>
+                <div class="abu-review-scroll"><table class="widefat"><thead><tr>
+                    <th><?php esc_html_e( 'Product', 'autuskey-bulk-upload' ); ?></th><th><?php esc_html_e( 'SKU', 'autuskey-bulk-upload' ); ?></th><th><?php esc_html_e( 'Price', 'autuskey-bulk-upload' ); ?></th><th><?php esc_html_e( 'Category', 'autuskey-bulk-upload' ); ?></th>
+                </tr></thead><tbody class="jsReviewRows"></tbody></table></div>
+                <button type="button" class="button button-primary jsConfirmProducts"><?php esc_html_e( 'Create products', 'autuskey-bulk-upload' ); ?></button>
+                <button type="button" class="button jsCancelReview"><?php esc_html_e( 'Continue editing', 'autuskey-bulk-upload' ); ?></button>
+            </div>
             <ul class="jsProdFormList abu-prod-list">
                 <li class="abu-prod-card">
                     <div class="abu-prod-card-head">
@@ -55,11 +93,13 @@ if ( ! is_wp_error( $categories ) ) {
                             </div>
                         </div>
                         <div class="abu-prod-controls">
+                            <label><input type="checkbox" class="jsSelectProduct"> <?php esc_html_e( 'Select', 'autuskey-bulk-upload' ); ?></label>
                             <button class="jsDuplicateBlock button" type="button"><?php echo esc_html__( 'Duplicate', 'autuskey-bulk-upload' ); ?></button>
                             <button type="button" class="button jsRemoveBlock" aria-label="<?php esc_attr_e( 'Remove product', 'autuskey-bulk-upload' ); ?>"><span class="dashicons dashicons-no-alt" aria-hidden="true"></span></button>
                         </div>
                     </div>
 
+                    <p class="jsRowError abu-row-error" role="alert" hidden></p>
                     <div class="abu-prod-card-body">
                         <div class="abu-section">
                             <h4 class="abu-section-title info-icon">
@@ -74,17 +114,15 @@ if ( ! is_wp_error( $categories ) ) {
                                     </div>
 
                                     <div class="form-row" style="margin-top:20px;">
-                                        <?php if ( $op2 == 'on' ) { ?>
-                                        <div class="form-group small">
+                                        <div class="form-group small" <?php if ( 'on' !== $op2 ) echo 'hidden'; ?>>
                                             <label for="prod_sku_0"><?php echo esc_html__( 'SKU', 'autuskey-bulk-upload' ); ?></label>
                                             <input id="prod_sku_0" type="text" name="prod_sku[]" class="form-control jsProdSKU" placeholder="<?php echo esc_html__( 'Product SKU', 'autuskey-bulk-upload' ); ?>" />
                                         </div>
-                                        <?php } if ( $op3 == 'on' ) { ?>
-                                        <div class="form-group small">
+                                        <div class="form-group small" <?php if ( 'on' !== $op3 ) echo 'hidden'; ?>>
                                             <label for="prod_stock_0"><?php echo esc_html__( 'Stock Quantity', 'autuskey-bulk-upload' ); ?></label>
                                             <input id="prod_stock_0" type="number" name="prod_stock[]" class="form-control jsStock" min="0" step="1" placeholder="<?php esc_attr_e( 'Blank = do not manage stock', 'autuskey-bulk-upload' ); ?>" />
                                         </div>
-                                        <?php } ?>
+
                                     </div>
                                 </div>
 
@@ -106,8 +144,7 @@ if ( ! is_wp_error( $categories ) ) {
                                     <input type="text" name="prod_price[]" class="form-control jsProdPrice" inputmode="decimal" required placeholder="<?php echo esc_html__( 'Regular Price', 'autuskey-bulk-upload' ); ?>" />
                                 </div>
 
-                                <?php if ( $op1 == 'on' ) { ?>
-                                <div class="form-group">
+                                <div class="form-group" <?php if ( 'on' !== $op1 ) echo 'hidden'; ?>>
                                     <label><?php echo esc_html__( 'Discount (%)', 'autuskey-bulk-upload' ); ?></label>
                                     <select name="prod_discount[]" class="form-control jsProdDisc" title="<?php echo esc_html__( 'Select Discount', 'autuskey-bulk-upload' ); ?>">
                                         <option value="0">0</option>
@@ -122,11 +159,11 @@ if ( ! is_wp_error( $categories ) ) {
                                     </select>
                                 </div>
 
-                                <div class="form-group">
+                                <div class="form-group" <?php if ( 'on' !== $op1 ) echo 'hidden'; ?>>
                                     <label><?php echo esc_html__( 'Sale Price', 'autuskey-bulk-upload' ); ?></label>
                                     <input type="text" name="prod_sell_price[]" class="form-control jsProdSellPrice" readonly title="<?php echo esc_html__( 'Sell Price', 'autuskey-bulk-upload' ); ?>" placeholder="<?php echo esc_html__( 'Sale Price', 'autuskey-bulk-upload' ); ?>" />
                                 </div>
-                                <?php } ?>
+
                             </div>
                         </div>
 
@@ -149,8 +186,7 @@ if ( ! is_wp_error( $categories ) ) {
                         </div>
 
                         <div class="abu-section two-cols-row">
-                            <?php if ( $op5 == 'on' ) { ?>
-                            <div class="abu-col-left">
+                            <div class="abu-col-left" <?php if ( 'on' !== $op5 ) echo 'hidden'; ?>>
                                 <h4 class="abu-section-title shipping-icon">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-truck w-5 h-5 text-orange-600 mr-2"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg>
                                     <?php echo esc_html__( 'Shipping', 'autuskey-bulk-upload' ); ?>
@@ -178,7 +214,7 @@ if ( ! is_wp_error( $categories ) ) {
                                     </select>
                                 </div>
                             </div>
-                            <?php } ?>
+
 
                             <div class="abu-col-right">
                                 <h4 class="abu-section-title images-icon">
@@ -202,7 +238,7 @@ if ( ! is_wp_error( $categories ) ) {
             <div class="abu-button-group">
                 <button class="jsAddProd btn btn-info" type="button"><?php echo esc_html__( 'Add Another Product', 'autuskey-bulk-upload' ); ?></button>
                 <input type="hidden" name="action" value="atbu_save_products">
-                <button type="submit" class="jsSaveProd btn btn-success"><?php echo esc_html__( 'Save Products', 'autuskey-bulk-upload' ); ?></button>
+                <button type="submit" class="jsSaveProd btn btn-success"><?php echo esc_html__( 'Review Products', 'autuskey-bulk-upload' ); ?></button>
             </div>
 
             <?php wp_nonce_field( 'bulk_product_import_action', 'bulk_product_import_nonce' ); ?>
@@ -215,7 +251,7 @@ if ( ! is_wp_error( $categories ) ) {
             <ul>
                 <li><?php echo esc_html__( 'Fill in required fields (marked with *) for each product', 'autuskey-bulk-upload' ); ?></li>
                 <li><?php echo esc_html__( 'Duplicate copies product details and images; enter a new SKU for the copy', 'autuskey-bulk-upload' ); ?></li>
-                <li><?php echo esc_html__( 'Products are published immediately. Save batches of up to 100 products; server limits may require smaller batches', 'autuskey-bulk-upload' ); ?></li>
+                <li><?php echo esc_html__( 'Review your batch and choose Draft or Published before creating products. Batches support up to 100 products; server limits may require smaller batches', 'autuskey-bulk-upload' ); ?></li>
             </ul>
         </div>
     </div>

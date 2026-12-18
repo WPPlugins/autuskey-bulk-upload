@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Autuskey Bulk Upload – WooCommerce Product Import & Bulk Upload Tool
  * Description: Upload multiple products from a single page in WooCommerce. The fastest, easiest way to bulk import simple products and manage your store efficiently — no CSV required!
- * Version: 1.0.2
+ * Version: 1.1.0
  * Author: Autuskey
  * Author URI: http://autuskey.com
  * Text Domain: autuskey-bulk-upload
@@ -14,10 +14,10 @@
  */
 
 if ( ! defined( 'ABSPATH' ) ) exit;
-define( 'ATBU_VERSION', '1.0.2' );
+define( 'ATBU_VERSION', '1.1.0' );
 
 function atbu_can_upload() {
-    return current_user_can( 'manage_options' ) && current_user_can( 'edit_products' ) && current_user_can( 'publish_products' );
+    return current_user_can( 'edit_products' );
 }
 
 add_action( 'admin_notices', function () {
@@ -28,11 +28,12 @@ add_action( 'admin_notices', function () {
 
 add_action( 'admin_menu', function () {
     if ( ! class_exists( 'WC_Product_Simple' ) || ! atbu_can_upload() ) return;
-    add_menu_page( __( 'Bulk Product Uploader', 'autuskey-bulk-upload' ), __( 'Bulk Product Uploader', 'autuskey-bulk-upload' ), 'manage_options', 'bulk-uploader', function () {
+    add_menu_page( __( 'Bulk Product Uploader', 'autuskey-bulk-upload' ), __( 'Bulk Product Uploader', 'autuskey-bulk-upload' ), 'edit_products', 'bulk-uploader', function () {
         if ( ! atbu_can_upload() ) wp_die( esc_html__( 'Permission denied.', 'autuskey-bulk-upload' ) );
         include __DIR__ . '/bulk-uploader.php';
     }, 'dashicons-upload' );
     add_submenu_page( 'bulk-uploader', __( 'Settings', 'autuskey-bulk-upload' ), __( 'Bulk Upload Settings', 'autuskey-bulk-upload' ), 'manage_options', 'bulk-uploader-settings', function () {
+        if ( ! current_user_can( 'manage_options' ) ) wp_die( esc_html__( 'Permission denied.', 'autuskey-bulk-upload' ) );
         include __DIR__ . '/bulk-uploader-settings.php';
     } );
 } );
@@ -53,11 +54,46 @@ add_action( 'admin_enqueue_scripts', function ( $hook ) {
     wp_enqueue_script( 'bulk_upload_js', plugins_url( 'js/bulk-upload.js', __FILE__ ), array( 'jquery' ), ATBU_VERSION, true );
     $result = atbu_result();
     wp_localize_script( 'bulk_upload_js', 'atbu', array(
+        'messages' => array(
+            'unavailable' => __( 'Saved value (review required)', 'autuskey-bulk-upload' ),
+            'requestFailed' => __( 'The request failed. Your changes are not saved. Check your connection and try again.', 'autuskey-bulk-upload' ),
+            'chooseBatch' => __( 'Choose a batch', 'autuskey-bulk-upload' ),
+            'untitled' => __( 'Untitled batch', 'autuskey-bulk-upload' ),
+            'conflict' => __( 'This batch changed in another tab. Resume the saved batch or start a new batch.', 'autuskey-bulk-upload' ),
+            'savingBatch' => __( 'Saving batch…', 'autuskey-bulk-upload' ),
+            'batchSaved' => __( 'Batch saved at', 'autuskey-bulk-upload' ),
+            'unsaved' => __( 'Unsaved changes…', 'autuskey-bulk-upload' ),
+            'selected' => __( 'selected', 'autuskey-bulk-upload' ),
+            'checking' => __( 'Checking products…', 'autuskey-bulk-upload' ),
+            'correctErrors' => __( 'Correct the highlighted fields, then review again.', 'autuskey-bulk-upload' ),
+            'reviewPublish' => __( 'products will be published and visible to customers immediately.', 'autuskey-bulk-upload' ),
+            'reviewDraft' => __( 'products will be created as drafts for review.', 'autuskey-bulk-upload' ),
+            'publishProducts' => __( 'Publish products', 'autuskey-bulk-upload' ),
+            'createDrafts' => __( 'Create draft products', 'autuskey-bulk-upload' ),
+            'discardChanges' => __( 'Discard your unsaved changes in this tab?', 'autuskey-bulk-upload' ),
+            'batchLoaded' => __( 'Saved batch restored.', 'autuskey-bulk-upload' ),
+            'newBatch' => __( 'New batch ready.', 'autuskey-bulk-upload' ),
+            'deleteBatch' => __( 'Delete this saved batch? Any unsaved edits to this batch in this tab will also be discarded. Products already created are unaffected.', 'autuskey-bulk-upload' ),
+            'batchDeleted' => __( 'Saved batch deleted.', 'autuskey-bulk-upload' ),
+            'category' => __( 'Category', 'autuskey-bulk-upload' ),
+            'shipping' => __( 'Shipping class', 'autuskey-bulk-upload' ),
+            'discount' => __( 'Discount (%)', 'autuskey-bulk-upload' ),
+            'stock' => __( 'Stock (blank disables stock management)', 'autuskey-bulk-upload' ),
+            'selectFields' => __( 'Select products and check at least one field to apply.', 'autuskey-bulk-upload' ),
+            'updated' => __( 'products updated in this batch.', 'autuskey-bulk-upload' ),
+        ),
+        'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+        'nonce' => wp_create_nonce( 'atbu_workspace' ),
+        'status' => isset( $result['status'] ) ? $result['status'] : 'draft',
+        'batchName' => isset( $result['batch_name'] ) ? $result['batch_name'] : '',
+        'batchId' => ! empty( $result['retry'] ) && isset( $result['batch_id'] ) ? $result['batch_id'] : '',
+        'revision' => ! empty( $result['retry'] ) && isset( $result['revision'] ) ? $result['revision'] : 0,
+        'rowErrors' => isset( $result['row_errors'] ) ? $result['row_errors'] : array(),
         'decimals' => wc_get_price_decimals(),
         'currency' => get_woocommerce_currency(),
         'retry' => isset( $result['retry'] ) ? $result['retry'] : array(),
         'product' => __( 'Product', 'autuskey-bulk-upload' ),
-        'save' => __( 'Save All Products', 'autuskey-bulk-upload' ),
+        'save' => __( 'Review All Products', 'autuskey-bulk-upload' ),
         'saving' => __( 'Saving…', 'autuskey-bulk-upload' ),
         'invalid' => __( 'Please check the required fields and prices.', 'autuskey-bulk-upload' ),
         'images' => __( 'Choose product images', 'autuskey-bulk-upload' ),
@@ -86,33 +122,44 @@ function atbu_term_id( $value, $taxonomy ) {
 }
 
 /** Validate every row before writing; report save failures individually. */
-function atbu_save_rows( $rows ) {
-    $result = array( 'saved' => 0, 'errors' => array(), 'retry' => array() );
+function atbu_save_rows( $rows, $status = 'publish', $validate_only = false ) {
+    $result = array( 'saved' => 0, 'errors' => array(), 'retry' => array(), 'row_errors' => array(), 'status' => $status );
     $prepared = array();
     $skus = array();
     foreach ( $rows as $index => $row ) {
+        $field = 'prod_name';
         try {
+            if ( ! in_array( $status, array( 'draft', 'publish' ), true ) || ( 'publish' === $status && ! current_user_can( 'publish_products' ) ) ) {
+                throw new InvalidArgumentException( __( 'You cannot use this product status.', 'autuskey-bulk-upload' ) );
+            }
             $name = trim( $row['prod_name'] );
             if ( '' === $name ) throw new InvalidArgumentException( __( 'Product name is required.', 'autuskey-bulk-upload' ) );
+            $field = 'prod_price';
             $price = atbu_decimal( $row['prod_price'] );
+            $field = 'prod_discount';
             $discount = $row['prod_discount'];
             if ( '' === $discount ) $discount = '0';
             if ( ! is_numeric( $discount ) || ! is_finite( (float) $discount ) || $discount < 0 || $discount > 100 ) {
                 throw new InvalidArgumentException( __( 'Discount must be between 0 and 100.', 'autuskey-bulk-upload' ) );
             }
             $sale = (float) $discount > 0 ? wc_format_decimal( (float) $price * ( 1 - (float) $discount / 100 ), wc_get_price_decimals() ) : '';
+            $field = 'prod_sku';
             $sku = trim( $row['prod_sku'] );
             $sku_key = strtolower( $sku );
             if ( '' !== $sku && ( isset( $skus[$sku_key] ) || wc_get_product_id_by_sku( $sku ) ) ) {
                 throw new InvalidArgumentException( __( 'SKU already exists or is repeated in this batch.', 'autuskey-bulk-upload' ) );
             }
             if ( '' !== $sku ) $skus[$sku_key] = true;
+            $field = 'prod_stock';
             $stock = $row['prod_stock'];
             if ( '' !== $stock && ( ! ctype_digit( $stock ) || (float) $stock > PHP_INT_MAX ) ) {
                 throw new InvalidArgumentException( __( 'Stock must be a non-negative whole number, or blank to disable stock management.', 'autuskey-bulk-upload' ) );
             }
+            $field = 'category';
             $category = atbu_term_id( $row['category'], 'product_cat' );
+            $field = 'prod_shipping';
             $shipping = atbu_term_id( $row['prod_shipping'], 'product_shipping_class' );
+            $field = 'images';
             $images = array();
             foreach ( $row['images'] as $image ) {
                 if ( ! ctype_digit( (string) $image ) || ! wp_attachment_is_image( (int) $image ) || ! current_user_can( 'read_post', (int) $image ) ) {
@@ -127,7 +174,7 @@ function atbu_save_rows( $rows ) {
             $product->set_name( $name );
             $product->set_description( $row['prod_desc'] );
             $product->set_short_description( $row['prod_desc'] );
-            $product->set_status( 'publish' );
+            $product->set_status( $status );
             $product->set_catalog_visibility( 'visible' );
             $product->set_regular_price( $price );
             $product->set_sale_price( $sale );
@@ -142,6 +189,7 @@ function atbu_save_rows( $rows ) {
             $product->set_gallery_image_ids( array_values( array_diff( $images, array( $featured ) ) ) );
             $prepared[$index] = $product;
         } catch ( Exception $e ) {
+            $result['row_errors'][$index] = array( 'field' => $field, 'message' => $e->getMessage() );
             $result['errors'][] = sprintf( __( 'Product %1$d: %2$s', 'autuskey-bulk-upload' ), $index + 1, $e->getMessage() );
         }
     }
@@ -149,6 +197,7 @@ function atbu_save_rows( $rows ) {
         $result['retry'] = $rows;
         return $result;
     }
+    if ( $validate_only ) return $result;
     foreach ( $prepared as $index => $product ) {
         try {
             if ( ! $product->save() ) throw new RuntimeException( __( 'Could not save product.', 'autuskey-bulk-upload' ) );
@@ -156,7 +205,10 @@ function atbu_save_rows( $rows ) {
         } catch ( Exception $e ) {
             $result['errors'][] = sprintf( __( 'Product %1$d: %2$s', 'autuskey-bulk-upload' ), $index + 1, $e->getMessage() );
             // A hook may fail after insertion. Do not offer that row for creation again.
-            if ( ! $product->get_id() ) $result['retry'][] = $rows[$index];
+            if ( ! $product->get_id() ) {
+                $result['row_errors'][count( $result['retry'] )] = array( 'field' => 'prod_name', 'message' => $e->getMessage() );
+                $result['retry'][] = $rows[$index];
+            }
             else $result['errors'][] = sprintf( __( 'Product ID %d was created before the error. Review it in Products before retrying.', 'autuskey-bulk-upload' ), $product->get_id() );
         }
     }
@@ -193,11 +245,36 @@ add_action( 'admin_post_atbu_save_products', function () {
     }
     $token = isset( $data['atbu_token'] ) && is_string( $data['atbu_token'] ) ? $data['atbu_token'] : '';
     if ( ! preg_match( '/^[a-f0-9-]{36}$/D', $token ) ) wp_die( esc_html__( 'Invalid submission token.', 'autuskey-bulk-upload' ) );
+    $status = isset( $data['atbu_status'] ) && is_string( $data['atbu_status'] ) ? $data['atbu_status'] : 'draft';
+    if ( ! in_array( $status, array( 'draft', 'publish' ), true ) || ( 'publish' === $status && ! current_user_can( 'publish_products' ) ) ) wp_die( esc_html__( 'Permission denied for this product status.', 'autuskey-bulk-upload' ) );
     // Atomic claim prevents double clicks and concurrent retries from creating duplicates.
     $claim = 'atbu_claim_' . get_current_user_id() . '_' . $token;
     if ( ! add_option( $claim, time(), '', false ) ) wp_die( esc_html__( 'This submission was already processed. Return to the uploader to review its results.', 'autuskey-bulk-upload' ) );
     wp_schedule_single_event( time() + DAY_IN_SECONDS, 'atbu_release_claim', array( $claim ) );
-    $result = atbu_save_rows( $rows );
+    $batch_key = '';
+    $batch = null;
+    if ( ! empty( $data['atbu_batch_id'] ) ) {
+        try { $batch_key = atbu_batch_key( $data['atbu_batch_id'] ); }
+        catch ( InvalidArgumentException $e ) { wp_die( esc_html( $e->getMessage() ) ); }
+        $batch = get_user_meta( get_current_user_id(), $batch_key, true );
+        if ( ! is_array( $batch ) || 'editing' !== $batch['state'] || ! isset( $data['atbu_revision'] ) || (string) $batch['revision'] !== $data['atbu_revision'] ) wp_die( esc_html__( 'This batch changed in another tab. Reload the saved batch before submitting.', 'autuskey-bulk-upload' ) );
+        $locked = $batch;
+        $locked['state'] = 'processing';
+        if ( ! update_user_meta( get_current_user_id(), $batch_key, wp_slash( $locked ), $batch ) ) wp_die( esc_html__( 'This batch is already being processed.', 'autuskey-bulk-upload' ) );
+        $batch = $locked;
+    }
+    $result = atbu_save_rows( $rows, $status );
+    if ( $batch_key ) {
+        $batch['rows'] = $result['retry'];
+        $batch['state'] = $result['retry'] ? 'editing' : 'completed';
+        $batch['status'] = $status;
+        $batch['revision']++;
+        $batch['updated'] = time();
+        update_user_meta( get_current_user_id(), $batch_key, wp_slash( $batch ) );
+        $result['batch_id'] = substr( $batch_key, strlen( atbu_batch_prefix() ) );
+        $result['revision'] = $batch['revision'];
+        $result['batch_name'] = $batch['name'];
+    }
     set_transient( 'atbu_' . get_current_user_id() . '_' . $token, $result, HOUR_IN_SECONDS );
     wp_safe_redirect( add_query_arg( array( 'page' => 'bulk-uploader', 'atbu_result' => $token ), admin_url( 'admin.php' ) ) );
     exit;
@@ -214,3 +291,5 @@ add_action( 'admin_init', function () {
         ) );
     }
 } );
+
+require_once __DIR__ . '/includes/workspace.php';
